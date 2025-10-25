@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Almoxarifado</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="login-container">
+  <div class="login-box">
+    <h2>Almoxarifado</h2>
+    <input id="loginUsername" placeholder="Usuário (admin)">
+    <input id="loginPassword" type="password" placeholder="Senha (admin)">
+    <button onclick="login()">Entrar</button>
+    <p id="loginMsg"></p>
+  </div>
+</div>
+
+<script>
+function login() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const msg = document.getElementById('loginMsg');
+
+  if(username === 'admin' && password === 'admin') {
+    localStorage.setItem('usuarioAtual', JSON.stringify({ username:'admin', nome:'Administrador' }));
+    window.location.href = 'index.html';
+  } else {
+    msg.textContent = 'Usuário ou senha inválidos.';
+    msg.style.color = '#EF4444';
+    msg.style.fontWeight = '600';
+  }
+}
+</script>
+</body>
+</html>

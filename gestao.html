@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Estoque - Almoxarifado</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="sidebar">
+  <div class="sidebar-header"><h3>Menu</h3></div>
+  <ul class="sidebar-menu">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="cadastro.html">Cadastro de Produto</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <span id="userNome"></span>
+    <button onclick="logout()">&#x21AA; Logout</button>
+  </div>
+</nav>
+
+<main class="main-content">
+  <div class="content-card">
+    <h2>Registrar Movimentação</h2>
+    <select id="selectProduto"></select>
+    <select id="tipoMov">
+      <option value="entrada">Entrada</option>
+      <option value="saida">Saída</option>
+    </select>
+    <input id="qtdMov" type="number" placeholder="Quantidade">
+    <input id="dataMov" type="datetime-local">
+    <button onclick="registrarMovimentacao()">Registrar</button>
+    <p id="alertaEstoque" class="alerta hidden"></p>
+  </div>
+
+  <div class="content-card">
+    <h3>Estoque Atual</h3>
+    <table>
+      <thead><tr><th>Nome</th><th>Qtd</th><th>Mínimo</th></tr></thead>
+      <tbody id="tabelaEstoque"></tbody>
+    </table>
+  </div>
+
+  <div class="content-card">
+    <h3>Histórico de Movimentações</h3>
+    <ul id="historico"></ul>
+  </div>
+</main>
+
+<script>
+let produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+let historico = JSON.parse(localStorage.getItem('historico')) || [];
+let usuarioAtual = JSON.parse(localStorage.getItem('usuarioAtual'));
+
+window.onload = () => {
+  if(!usuarioAtual) window.location.href='login.html';
+  document.getElementById('userNome').textContent='Usuário: '+usuarioAtual.nome;
+  atualizarTabelaEstoque();
+};
+
+function logout(){ localStorage.removeItem('usuarioAtual'); window.location.href='login.html'; }
+
+function atualizarTabelaEstoque(){
+  const tbody = document.getElementById('tabelaEstoque');
+  const sel = document.getElementById('selectProduto');
+  tbody.innerHTML=''; sel.innerHTML='<option value="" disabled selected>Selecione um produto</option>';
+  produtos.sort((a,b)=>a.nome.localeCompare(b.nome)).forEach(p=>{
+    tbody.innerHTML+=`<tr><td>${p.nome}</td><td>${p.quantidade}</td><td>${p.minimo}</td></tr>`;
+    sel.innerHTML+=`<option value="${p.id}">${p.nome}</option>`;
+  });
+  atualizarHistorico();
+}
+
+function registrarMovimentacao(){
+  const id = parseInt(document.getElementById('selectProduto').value);
+  const tipo = document.getElementById('tipoMov').value;
+  const qtd = parseFloat(document.getElementById('qtdMov').value);
+  const data = document.getElementById('dataMov').value;
+  const alertaBox = document.getElementById('alertaEstoque');
+
+  if(!id || isNaN(qtd) || !data){alert('Preencha todos os campos'); return;}
+  const p = produtos.find(x=>x.id==id);
+  if(tipo==='saida' && qtd>p.quantidade){alert('Estoque insuficiente'); return;}
+
+  p.quantidade = tipo==='entrada'? p.quantidade+qtd : p.quantidade-qtd;
+  historico.push({id:Date.now(), produto:p.nome, tipo, quantidade:qtd, usuario:usuarioAtual.nome, data});
+  localStorage.setItem('produtos',JSON.stringify(produtos));
+  localStorage.setItem('historico',JSON.stringify(historico));
+
+  if(tipo==='saida' && p.quantidade<p.minimo){
+    alertaBox.textContent=`⚠ Estoque de "${p.nome}" (${p.quantidade}) abaixo do mínimo (${p.minimo}).`;
+    alertaBox.classList.remove('hidden');
+  } else alertaBox.classList.add('hidden');
+
+  document.getElementById('qtdMov').value=''; document.getElementById('dataMov').value=''; document.getElementById('selectProduto').selectedIndex=0;
+  atualizarTabelaEstoque();
+}
+
+function atualizarHistorico(){
+  const ul = document.getElementById('historico');
+  ul.innerHTML='';
+  historico.slice().reverse().slice(0,20).forEach(h=>{
+    const dataFormatada=new Date(h.data).toLocaleString('pt-BR');
+    ul.innerHTML+=`<li>[${dataFormatada}] - <strong>${h.tipo.toUpperCase()}</strong> de ${h.quantidade} ${h.produto} (por ${h.usuario})</li>`;
+  });
+}
+</script>
+</body>
+</html>
